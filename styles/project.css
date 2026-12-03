@@ -3,3 +3,37 @@
 	inset: 0;
 	overflow: hidden;
 }
+
+.project-page .grid-item {
+	position: relative;
+	border-radius: 12% / 16%;
+}
+
+.project-screen {
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	background-position: center;
+	background-size: cover;
+	pointer-events: none;
+	clip-path: shape(
+		from 8% 5%,
+		curve to 92% 5% with 26% -1% / 74% -1%,
+		curve to 97% 13% with 95% 6% / 96% 9%,
+		curve to 97% 87% with 101% 32% / 101% 68%,
+		curve to 92% 95% with 96% 91% / 95% 94%,
+		curve to 8% 95% with 74% 101% / 26% 101%,
+		curve to 3% 87% with 5% 94% / 4% 91%,
+		curve to 3% 13% with -1% 68% / -1% 32%,
+		curve to 8% 5% with 4% 9% / 5% 6%,
+		close
+	);
+}
+
+.project-screen::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	background: radial-gradient(ellipse at 50% 44%, transparent 45%, rgb(0 0 0 / 34%) 100%);
+}
