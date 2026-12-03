@@ -14,14 +14,14 @@
   line-height: 2.5;
 }
 
-.githubLink {
+.socialLink {
   display: inline-flex;
   margin-left: 0.35em;
   transform: translateY(-0.12em);
   vertical-align: middle;
 }
 
-.githubIcon {
+.socialIcon {
   width: 1.25em;
   height: 1.25em;
 }

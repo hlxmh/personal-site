@@ -6,7 +6,7 @@ import style from "styles/app.module.css";
 
 type Segment =
   | { text: string; href?: string }
-  | { icon: "github"; href: string; label: string };
+  | { iconPath: string; href: string; label: string };
 
 const segments: Segment[] = [
   { text: "HELLO. I AM A DEVELOPER FROM THE UNIVERSITY OF WATERLOO. I MAKE " },
@@ -17,12 +17,21 @@ const segments: Segment[] = [
   { text: "movies", href: "/img/" },
   { text: ". YOU CAN READ MY " },
   { text: "thoughts", href: "/txt/" },
-  { text: " ON THOSE TOPICS. IF YOU WANT. IT'S NOT A BIG DEAL" },
-  { text: ". I DON'T REALLY CARE. SERIOUSLY. " },
+  { text: " ON THOSE TOPICS. " },
+  { text: "OR, YOU CAN " },
+  { text: "ask", href: "#ask" },
+  { text: " ME ANYTHING. " },
   {
-    icon: "github",
+    iconPath:
+      "M12 2C6.48 2 2 6.58 2 12.23c0 4.52 2.87 8.35 6.84 9.71.5.1.68-.22.68-.49 0-.24-.01-1.05-.02-1.9-2.78.62-3.37-1.21-3.37-1.21-.45-1.18-1.11-1.49-1.11-1.49-.91-.63.07-.62.07-.62 1 .08 1.53 1.06 1.53 1.06.89 1.57 2.34 1.11 2.91.85.09-.66.35-1.11.63-1.36-2.22-.26-4.56-1.14-4.56-5.06 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05A9.3 9.3 0 0 1 12 7.17a9.3 9.3 0 0 1 2.5.35c1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.93-2.34 4.8-4.57 5.05.36.32.68.94.68 1.9 0 1.37-.01 2.47-.01 2.81 0 .27.18.59.69.49A10.25 10.25 0 0 0 22 12.23C22 6.58 17.52 2 12 2Z",
     href: "https://github.com/hlxmh",
     label: "GitHub profile",
+  },
+  {
+    iconPath:
+      "M4 2h16a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM8.75 6.75a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0ZM6 9.5h2.5V18H6Zm4.5 0H13v1.15A3 3 0 0 1 15.55 9c2.42 0 3.2 1.4 3.2 3.9V18h-2.5v-4.65c0-1.25-.28-2.1-1.5-2.1-1.2 0-1.75.85-1.75 2.1V18h-2.5Z",
+    href: "https://www.linkedin.com/in/huang-michael/",
+    label: "LinkedIn profile",
   },
 ];
 
@@ -34,6 +43,9 @@ const completeText = segments
   .map((segment) => ("text" in segment ? segment.text : ""))
   .join("");
 
+const homeVisitKey = "home-intro-visited";
+let visitedInThisPage = false;
+
 let segmentStart = 0;
 const positionedSegments = segments.map((segment) => {
   const positionedSegment = { ...segment, start: segmentStart };
@@ -41,50 +53,71 @@ const positionedSegments = segments.map((segment) => {
   return positionedSegment;
 });
 
-function useTypedLength(totalLength: number) {
+function useTypedLength() {
   const [length, setLength] = useState(0);
 
   useEffect(() => {
-    if (length >= totalLength) return;
-    const delay = completeText[length] === " " ? 0 : 50 + Math.random() * 100;
-    const timer = window.setTimeout(
-      () => setLength((current) => Math.min(current + 1, totalLength)),
-      delay,
-    );
+    const totalLength = completeText.length;
+    let timer: number;
+
+    function typeNextCharacter(position: number) {
+      if (position >= totalLength) return;
+      const delay = completeText[position] === " " ? 0 : 50 + Math.random() * 100;
+      timer = window.setTimeout(() => {
+        setLength(position + 1);
+        typeNextCharacter(position + 1);
+      }, delay);
+    }
+
+    // Defer recording the visit so a development effect replay cancels it first.
+    timer = window.setTimeout(() => {
+      let returning = visitedInThisPage;
+      try {
+        returning ||= window.localStorage.getItem(homeVisitKey) === "1";
+        if (!returning) window.localStorage.setItem(homeVisitKey, "1");
+      } catch {
+        // In-page navigation can still remember the visit if storage is blocked.
+      }
+      visitedInThisPage = true;
+
+      if (returning) setLength(totalLength);
+      else typeNextCharacter(0);
+    }, 0);
+
     return () => window.clearTimeout(timer);
-  }, [length, totalLength]);
+  }, []);
 
   return length;
 }
 
 export default function Typewriter() {
-  const totalLength = completeText.length;
-  const visibleLength = useTypedLength(totalLength);
+  const visibleLength = useTypedLength();
 
   return (
-	<p className={["overflow-x-hidden", style.text].join(" ")}>
+    <p className={["overflow-x-hidden", style.text].join(" ")}>
       <span className="bg-black after:content-['│'] after:animate-blink animate-flicker">
         {positionedSegments.map((segment, index) => {
-          if ("icon" in segment) {
+          if ("iconPath" in segment) {
             if (visibleLength < segment.start) return null;
 
             return (
               <a
                 aria-label={segment.label}
-                className={[style.githubLink, "animate-glow"].join(" ")}
+                className={[style.socialLink, "animate-glow"].join(" ")}
                 href={segment.href}
-                key={`${segment.icon}-${segment.href}`}
+                key={segment.href}
                 rel="noopener noreferrer"
                 target="_blank"
               >
                 <svg
                   aria-hidden="true"
-                  className={style.githubIcon}
+                  className={style.socialIcon}
                   viewBox="0 0 24 24"
                 >
                   <path
                     fill="currentColor"
-                    d="M12 2C6.48 2 2 6.58 2 12.23c0 4.52 2.87 8.35 6.84 9.71.5.1.68-.22.68-.49 0-.24-.01-1.05-.02-1.9-2.78.62-3.37-1.21-3.37-1.21-.45-1.18-1.11-1.49-1.11-1.49-.91-.63.07-.62.07-.62 1 .08 1.53 1.06 1.53 1.06.89 1.57 2.34 1.11 2.91.85.09-.66.35-1.11.63-1.36-2.22-.26-4.56-1.14-4.56-5.06 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05A9.3 9.3 0 0 1 12 7.17a9.3 9.3 0 0 1 2.5.35c1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.93-2.34 4.8-4.57 5.05.36.32.68.94.68 1.9 0 1.37-.01 2.47-.01 2.81 0 .27.18.59.69.49A10.25 10.25 0 0 0 22 12.23C22 6.58 17.52 2 12 2Z"
+                    fillRule="evenodd"
+                    d={segment.iconPath}
                   />
                 </svg>
               </a>
@@ -99,10 +132,16 @@ export default function Typewriter() {
           if (!visibleText) return null;
           if (!segment.href) return <span key={index}>{visibleText}</span>;
 
+          const isFragmentLink = segment.href.startsWith("#");
+          const TextLink = isFragmentLink ? "a" : Link;
           return (
-            <Link className={[style.link, "animate-glow"].join(" ")} href={segment.href} key={segment.href}>
+            <TextLink
+              className={`${style.link} animate-glow`}
+              href={segment.href}
+              key={segment.href}
+            >
               <span>{visibleText}</span>
-            </Link>
+            </TextLink>
           );
         })}
       </span>
