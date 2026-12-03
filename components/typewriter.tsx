@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import style from "styles/app.module.css";
 
 type Segment =
@@ -53,18 +53,43 @@ const positionedSegments = segments.map((segment) => {
   return positionedSegment;
 });
 
-function useTypedLength() {
+export function useTypedLength(erasing: boolean) {
   const [length, setLength] = useState(0);
+  const currentLength = useRef(0);
 
   useEffect(() => {
     const totalLength = completeText.length;
+    function showCharacters(count: number) {
+      currentLength.current = count;
+      setLength(count);
+    }
+
+    if (erasing) {
+      const startLength = currentLength.current;
+      if (startLength === 0) return;
+
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const duration = reduceMotion ? 0 : 450;
+      const startedAt = performance.now();
+      let frame: number;
+
+      function eraseCharacters(now: number) {
+        const progress = duration === 0 ? 1 : Math.max(0, Math.min((now - startedAt) / duration, 1));
+        showCharacters(Math.ceil(startLength * (1 - progress)));
+        if (progress < 1) frame = window.requestAnimationFrame(eraseCharacters);
+      }
+
+      frame = window.requestAnimationFrame(eraseCharacters);
+      return () => window.cancelAnimationFrame(frame);
+    }
+
     let timer: number;
 
     function typeNextCharacter(position: number) {
       if (position >= totalLength) return;
       const delay = completeText[position] === " " ? 0 : 50 + Math.random() * 100;
       timer = window.setTimeout(() => {
-        setLength(position + 1);
+        showCharacters(position + 1);
         typeNextCharacter(position + 1);
       }, delay);
     }
@@ -80,22 +105,24 @@ function useTypedLength() {
       }
       visitedInThisPage = true;
 
-      if (returning) setLength(totalLength);
+      if (returning) showCharacters(totalLength);
       else typeNextCharacter(0);
     }, 0);
 
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [erasing]);
 
-  return length;
+  return { visibleLength: length, introComplete: length === completeText.length };
 }
 
-export default function Typewriter() {
-  const visibleLength = useTypedLength();
+export function TypewriterCursor() {
+  return <span aria-hidden="true" className="after:content-['│'] motion-safe:after:animate-blink" />;
+}
 
+export default function Typewriter({ visibleLength }: { visibleLength: number }) {
   return (
     <p className={["overflow-x-hidden", style.text].join(" ")}>
-      <span className="bg-black after:content-['│'] after:animate-blink animate-flicker">
+      <span className="bg-black">
         {positionedSegments.map((segment, index) => {
           if ("iconPath" in segment) {
             if (visibleLength < segment.start) return null;
@@ -144,6 +171,7 @@ export default function Typewriter() {
             </TextLink>
           );
         })}
+        <TypewriterCursor />
       </span>
     </p>
   );
